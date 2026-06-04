@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: wp_labs_db
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - wp_labs_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: wp_labs_app
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      APP_ENV: ${APP_ENV:-development}
+      FLASK_ENV: ${FLASK_ENV:-development}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      FLASK_APP: run.py
+    ports:
+      - "4200:4200"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - wp_labs_network
+
+volumes:
+  postgres_data:
+
+networks:
+  wp_labs_network:
